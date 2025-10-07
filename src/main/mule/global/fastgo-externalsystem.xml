@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="fastgo-externalsystemFlow" doc:id="8f2974f9-bc5a-4449-8df7-959cddcab326" >
+		<http:listener doc:name="Listener" doc:id="9657b512-3ff7-4e89-8c62-9bb9bf7d43a0" config-ref="HTTP_Listener_config" path="${http.listner.path}">
+			<http:error-response statusCode="#[vars.SatusCode as Number]" >
+				<http:body ><![CDATA[#[vars.ErrorMesg default "Critical Error"]]]></http:body>
+			</http:error-response>
+		</http:listener>
+		<ee:transform doc:name="Varables" doc:id="1b3c5600-65bb-45c3-b2f3-686eb6709e13">
+			<ee:message />
+			<ee:variables>
+				<ee:set-variable variableName="serviceType"><![CDATA[%dw 2.0
+output application/java
+---
+attributes.uriParams.serviceType]]></ee:set-variable>
+				<ee:set-variable variableName="transactionId"><![CDATA[%dw 2.0
+output application/java
+---
+attributes.headers.transactionId]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="0be248d4-6e18-46fb-a01c-e74d215cb871" message="Request recieved for FastGo External System for TransactionId: #[vars.transactionId]"/>
+		<choice doc:name="Choice" doc:id="9bc223bc-dc7f-45ae-8a12-3ac3e080e5aa" >
+			<when expression='#[vars.serviceType == "routes"]'>
+				<logger level="INFO" doc:name="Logger" doc:id="b72a46e4-2f95-4f7b-9f9b-edbc29955d9c" message="Routes flow called for FastGo External System for TransactionId: #[vars.transactionId]"/>
+				<flow-ref doc:name="Flow Reference" doc:id="73c90efc-6ef3-4299-9a4b-086aa123e687" name="FastGo-GetRoutes-implementationSub_Flow"/>
+			</when>
+			<when expression='#[vars.serviceType == "schedules"]'>
+				<logger level="INFO" doc:name="Logger" doc:id="ed38d405-f446-4a43-8ea6-237ff660d4ad" message="Schedules flow called for FastGo External System for TransactionId: #[vars.transactionId]"/>
+				<flow-ref doc:name="Flow Reference" doc:id="ca8fad47-ccc5-4ab7-a5de-84c6e58b912d" name="FastGo-GetSchedules-implementationSub_Flow"/>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Logger" doc:id="5b65709f-4378-4633-bf66-9b32d85fde01" message="URI Parameter Is Not Correct for FastGo External System for TransactionId: #[vars.transactionId]"/>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="Logger" doc:id="81b4fe55-30a4-4662-b362-719bc2478b48" message="Response Sent for FastGo External System for TransactionId: #[vars.transactionId]"/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4df833f3-be6f-41f2-b32a-2d0524477a82" >
+				<logger level="INFO" doc:name="Logger" doc:id="0429f11c-402f-4e4a-b8c5-9dc61ea434ee" message="Error occured for FastGo External System for TransactionId: #[vars.transactionId] reason: #[error.errorMessage] errorType: #[error.errorType]"/>
+				<ee:transform doc:name="Transform Message" doc:id="528e643e-21d2-4006-bee1-8898698cd286" >
+					<ee:message >
+					</ee:message>
+					<ee:variables >
+						<ee:set-variable variableName="ErrorMesg" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	ErrorCode: "XG602",
+	ErrorMesg: "Error in FastGo system"
+}]]></ee:set-variable>
+						<ee:set-variable variableName="StatusCode" ><![CDATA[%dw 2.0
+output application/java
+---
+500]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+</mule>

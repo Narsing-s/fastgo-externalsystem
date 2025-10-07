@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_dd69cbe0_1311_4f2d_bad3_2e1944996f09_Input_Variables_transactionId = String | Null
+
